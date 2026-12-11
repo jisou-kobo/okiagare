@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>重りひとつで、起き上がれ</title>
+<style>
+:root{
+  --paper:#F5EEDF;--paper-dot:#E9DFCB;--ink:#2E2B35;--ink-soft:#6E6878;--shell:#FFFDF7;
+  --shu:#E5493A;--shu-band:rgba(229,73,58,.16);--iron:#33363F;--iron-hi:#9AA0AE;
+  --wakaba:#35A877;--wakaba-zone:rgba(53,168,119,.30);--wakaba-glow:#C9F0D9;--wakaba-fill:#DDF5E7;
+  --nezumi:#BDB6A9;--nezumi-fill:#E6E1D7;--wood:#DDAE73;--wood-dark:#B9874E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Noto Sans CJK JP",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none;touch-action:none}
+body{background:radial-gradient(var(--paper-dot) 1.2px,transparent 1.5px) 0 0/22px 22px,var(--paper)}
+#app{width:min(100vw,460px);height:100dvh;max-height:900px;margin:0 auto;display:grid;
+  grid-template-rows:56px 1fr auto auto auto;padding:0 16px max(12px,env(safe-area-inset-bottom));position:relative}
+#bar{display:flex;align-items:center;gap:10px}
+#bar .sp{flex:1}
+.cap{height:34px;padding:0 12px;border:2px solid var(--ink);border-radius:999px;background:var(--shell);color:var(--ink);
+  font:inherit;font-weight:800;font-size:15px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink-soft)}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#stagewrap{position:relative;min-height:0}
+#main{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#main.grab{cursor:grabbing}
+#rule{position:relative;margin:6px 0 14px;height:54px;text-align:center}
+#rule p{margin:0;font-weight:800;font-size:20px;line-height:1.35;opacity:1;transform:none;visibility:visible;transition:opacity .2s,transform .2s,visibility 0s}
+#rule b{color:var(--shu)}
+#rule.clr p{opacity:0;transform:translateY(-4px);visibility:hidden;transition:opacity .3s ease-out,transform .3s ease-out,visibility 0s .3s}
+#next{position:absolute;left:50%;top:50%;transform:translate(-50%,calc(-50% + 12px));opacity:0;pointer-events:none;height:48px;padding:0 34px;border:0;border-radius:999px;
+  background:var(--wakaba);color:#fff;font:inherit;font-weight:800;font-size:18px;box-shadow:0 4px 0 #23805A;cursor:pointer;white-space:nowrap;
+  transition:transform .12s,opacity .12s}
+#rule.done #next{opacity:1;transform:translate(-50%,-50%);pointer-events:auto;transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .25s}
+#next:active{box-shadow:0 0 0 #23805A}
+#shelf canvas{display:block;width:100%}
+#trivia{text-wrap:balance;margin:4px 0 0;min-height:30px;text-align:center;font-size:12px;line-height:1.5;letter-spacing:.02em;color:var(--ink-soft);opacity:.8;transition:opacity .3s}
+#trivia i{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--shu);margin:0 6px 2px 0;vertical-align:middle}
+#trivia.gone{opacity:0}
+.sub{margin:4px 0 10px;text-align:center;font-size:14px;font-weight:500;letter-spacing:.02em;color:var(--ink-soft);word-break:keep-all;line-height:1.5}
+#trivia.none{display:none}
+#main{transition:opacity .15s}
+.tries{text-align:center;margin:0;font-weight:800;font-size:18px;line-height:1.1}
+.tries b{font-size:56px;font-variant-numeric:tabular-nums}
+.min{text-align:center;font-size:13px;color:var(--ink-soft);margin:2px 0 14px}
+.dots{border-top:2px dotted var(--nezumi);margin:14px 0 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.card .btns .btn{flex:1 1 140px;margin:14px 0 0}
+#imgbox{display:none;margin-top:14px;text-align:center}
+#imgbox img{width:100%;border-radius:12px;box-shadow:0 4px 14px rgba(46,43,53,.15);-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default}
+#imgbox p{margin:6px 0 0;font-size:12px;color:var(--ink-soft)}
+.curtain{position:fixed;inset:0;background:rgba(46,43,53,.35);display:none;z-index:10;touch-action:auto}
+.curtain.open{display:block}
+.card{position:absolute;left:50%;top:0;width:min(calc(100vw - 24px),420px);max-height:calc(100dvh - 24px);overflow:auto;margin:12px 0;
+  background:var(--shell);border-radius:20px;box-shadow:0 10px 30px rgba(46,43,53,.18);padding:18px 16px;transform:translate(-50%,-30px);opacity:0;
+  transition:transform .24s ease-out,opacity .24s}
+.curtain.open .card{transform:translate(-50%,0);opacity:1}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 0}
+.lv{width:25%;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;padding:0}
+.lv .c{width:64px;height:64px;border-radius:50%;border:2px solid var(--nezumi);background:var(--shell);display:grid;place-items:center}
+.lv.cur .c{border:3px solid var(--ink)}
+.lv.clr .c{background:var(--wakaba-fill)}
+.lv.one .c{border-color:var(--wakaba)}
+.lv.one.cur .c{border-color:var(--ink)}
+.lv canvas{width:48px;height:48px}
+.cnt{height:20px;line-height:20px;font-size:12px;white-space:nowrap}
+.cn{font-size:15px;font-weight:800;margin:0 1px 0 3px}
+.fin{cursor:default}
+.fin .fl{display:block;width:52px;height:3px;border-radius:2px;background:var(--wood);margin-top:-2px}
+.card h2{margin:0;font-size:22px;text-align:center}
+.card .btn{display:block;margin:14px auto 0;height:44px;padding:0 22px;border:2px solid var(--ink);border-radius:999px;background:var(--shell);color:var(--ink);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.why{margin-top:14px;padding-top:12px;border-top:2px dotted var(--nezumi);font-size:13px;line-height:1.7;color:var(--ink-soft)}
+.why summary{cursor:pointer;text-decoration:underline;list-style:none;display:inline}
+.why summary::-webkit-details-marker{display:none}
+.why p{margin:6px 0}
+.why a{color:var(--ink)}
+#copybox{display:none;width:100%;margin-top:8px;font:inherit;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <button class="cap" id="lvl">1 / 8</button>
+    <div class="sp"></div>
+    <button class="ib" id="mute" aria-label="音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="slash" d="M4 4l16 16" style="display:none"/></svg></button>
+    <button class="ib" id="reset" aria-label="やり直し"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button>
+  </div>
+  <div id="stagewrap"><canvas id="main"></canvas></div>
+  <div id="rule"><p>重りを動かして、<br><b>旗</b>をぜんぶ立てよう</p><button id="next">つぎへ</button></div>
+  <div id="shelf"><canvas id="shelfc"></canvas></div>
+  <p id="trivia"><i></i>どう置いても同じ面で起き上がる形は、<wbr>2025年にやっと作られた。</p>
+</div>
+<div class="curtain" id="levels"><div class="card"><div class="grid" id="lvgrid"></div></div></div>
+<div class="curtain" id="final"><div class="card">
+  <h2>ぜんぶ起き上がった</h2>
+  <p class="sub">どの辺から転がしても、<wbr>旗の辺で起き上がる形</p>
+  <div class="tries"><b id="tries">0</b><span>回でクリア</span></div>
+  <div class="min">最少は<span id="minTries">7</span>回</div>
+  <div class="grid" id="fgrid"></div>
+  <div class="dots"></div>
+  <div class="btns"><button class="btn" id="copy">結果をコピー</button><button class="btn" id="mkimg">画像にする</button></div>
+  <div id="imgbox"><img id="resimg" alt="結果の画像"><p>長押しで保存</p></div>
+  <textarea id="copybox" rows="2" readonly></textarea>
+  <div class="why"><details><summary>なぜ？</summary>
+    <p>1960年代、数学者の Conway と Guy は「どこに置いても、必ず同じ面で起き上がる四面体は作れるか」と考えました。重さが一様な材料では難しく、Conway は、重さを偏らせた四面体ならできるはずだと考えていました。</p>
+    <p>2025年、Domokos・Almádi・Dawson らがその四面体を実際に作り、Bille と名づけて確かめました。</p>
+    <p>最初の試作は、頂点にくっついていた接着剤のかたまり1つのせいでうまくいかず、取りのぞいたら起き上がったそうです。</p>
+    <p>ここで遊んだのは平らな形の話で、本物の Bille とは別ものです。</p>
+    <p>出典：<a href="https://arxiv.org/abs/2506.19244" target="_blank" rel="noopener">arXiv 2506.19244 “Building a monostable tetrahedron”</a> ／ <a href="https://www.quantamagazine.org/a-new-pyramid-like-shape-always-lands-the-same-side-up-20250625/" target="_blank" rel="noopener">Quanta Magazine</a></p>
+  </details></div>
+  <button class="btn" id="fclose">もどる</button>
+</div></div>
+<script>
+// 重りひとつで、起き上がれ — 計算の核（ブラウザでも node でも使える）
+// 多角形は反時計回り・凸・y上向き。辺 i = 頂点 i → 頂点 i+1。重心＝重りの位置。
+(function (root) {
+  const EPS = 1e-9;
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+  // 辺 i の上での垂線の足の位置 t（0..1 が辺の内側）
+  function footT(poly, p, i) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const d = sub(b, a);
+    return dot(sub(p, a), d) / dot(d, d);
+  }
+  // 止まれる辺の番号。境界ちょうどは「止まれない」
+  function stableEdges(poly, p) {
+    const r = [];
+    for (let i = 0; i < poly.length; i++) {
+      const t = footT(poly, p, i);
+      if (t > EPS && t < 1 - EPS) r.push(i);
+    }
+    return r;
+  }
+  // 辺 start を下にして置いた状態から止まるまでの辺の列（start を含む）
+  function rollFrom(poly, p, start) {
+    const n = poly.length, seq = [start];
+    let e = start;
+    for (let k = 0; k < n * 2 + 2; k++) {
+      const t = footT(poly, p, e);
+      if (t > EPS && t < 1 - EPS) return seq;
+      e = t <= EPS ? (e + n - 1) % n : (e + 1) % n;
+      seq.push(e);
+    }
+    throw new Error('rollFrom: 止まらない');
+  }
+  function area(poly) {
+    let s = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s / 2;
+  }
+  function bbox(poly) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    let L = 0; for (const a of poly) for (const b of poly) L = Math.max(L, Math.hypot(a[0] - b[0], a[1] - b[1]));
+    return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, L }; // L＝一番遠い2頂点の距離（回しても変わらない）
+  }
+  // 辺 i からの内向き距離（符号つき・内側が正）
+  function inDist(poly, p, i) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const d = sub(b, a), len = Math.hypot(d[0], d[1]);
+    return (d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])) / len;
+  }
+  function inside(poly, p, margin) {
+    margin = margin || 0;
+    for (let i = 0; i < poly.length; i++) if (inDist(poly, p, i) < margin) return false;
+    return true;
+  }
+  // 点を多角形の内側（余白 r）へ寄せる
+  function clampInside(poly, p, r) {
+    let q = [p[0], p[1]];
+    for (let it = 0; it < 12; it++) {
+      let moved = false;
+      for (let i = 0; i < poly.length; i++) {
+        const dd = inDist(poly, q, i);
+        if (dd < r) {
+          const a = poly[i], b = poly[(i + 1) % poly.length];
+          const d = sub(b, a), len = Math.hypot(d[0], d[1]);
+          q = [q[0] + (-d[1] / len) * (r - dd), q[1] + (d[0] / len) * (r - dd)];
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    return q;
+  }
+  // 格子：当たり(zone)と、形の中のはずれ(bad)の点。res×res
+  function zoneGrid(poly, flag, res) {
+    res = res || 100;
+    const bb = bbox(poly), step = bb.L / res;
+    const zone = [], bad = [];
+    for (let y = bb.y0 + step / 2; y < bb.y1; y += step)
+      for (let x = bb.x0 + step / 2; x < bb.x1; x += step) {
+        const p = [x, y];
+        if (!inside(poly, p, 0)) continue;
+        const s = stableEdges(poly, p);
+        if (s.length === 1 && s[0] === flag) zone.push(p); else bad.push(p);
+      }
+    return { zone, bad, step, frac: zone.length / (zone.length + bad.length) };
+  }
+  // 点 p の余裕：はずれ領域までの距離（形の外周は数えない）
+  function margin(g, p) {
+    let m = 1e9;
+    for (const q of g.bad) { const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d < m) m = d; }
+    return Math.sqrt(m) - g.step * 0.5;
+  }
+  // 重りが入れる範囲(余白 r)で一番余裕のある点
+  function bestPoint(poly, g, r) {
+    let best = null, bm = -1;
+    for (const p of g.zone) {
+      if (!inside(poly, p, r)) continue;
+      const m = margin(g, p);
+      if (m > bm) { bm = m; best = p; }
+    }
+    return { p: best, m: bm };
+  }
+  // 連結成分の数（格子で）
+  function zoneComponents(g) {
+    const key = (p) => Math.round(p[0] / g.step) + ',' + Math.round(p[1] / g.step);
+    const set = new Map(g.zone.map((p) => [key(p), p]));
+    let comps = 0;
+    const seen = new Set();
+    for (const [k, p] of set) {
+      if (seen.has(k)) continue;
+      comps++;
+      const st = [p]; seen.add(k);
+      while (st.length) {
+        const c = st.pop();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const q = [c[0] + dx * g.step, c[1] + dy * g.step], kk = key(q);
+          if (set.has(kk) && !seen.has(kk)) { seen.add(kk); st.push(q); }
+        }
+      }
+    }
+    return comps;
+  }
+
+  // ---- 正確な当たり領域（凸片の集まり） ----
+  function clipHalf(Q, o, nx, ny) { // (p-o)·n >= 0 の側を残す
+    const out = [];
+    for (let i = 0; i < Q.length; i++) {
+      const A = Q[i], B = Q[(i + 1) % Q.length];
+      const da = (A[0] - o[0]) * nx + (A[1] - o[1]) * ny, db = (B[0] - o[0]) * nx + (B[1] - o[1]) * ny;
+      if (da >= 0) out.push(A);
+      if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+    }
+    return out;
+  }
+  function zonePolys(poly, flag) {
+    const n = poly.length, ed = (i) => { const a = poly[i], b = poly[(i + 1) % n]; return { a, b, dx: b[0] - a[0], dy: b[1] - a[1] }; };
+    const f = ed(flag);
+    let Q = clipHalf(clipHalf(poly, f.a, f.dx, f.dy), f.b, -f.dx, -f.dy);
+    let pieces = Q.length >= 3 && Math.abs(area(Q)) > 1e-12 ? [Q] : [];
+    for (let e = 0; e < n && pieces.length; e++) {
+      if (e === flag) continue;
+      const g = ed(e), next = [];
+      for (const q of pieces) {
+        const A = clipHalf(q, g.a, -g.dx, -g.dy);   // a より手前側
+        const B = clipHalf(clipHalf(q, g.a, g.dx, g.dy), g.b, g.dx, g.dy); // b より向こう側
+        for (const r of [A, B]) if (r.length >= 3 && Math.abs(area(r)) > 1e-12) next.push(r);
+      }
+      pieces = next;
+    }
+    return pieces;
+  }
+  function zoneArea(pieces) { return pieces.reduce((s, q) => s + Math.abs(area(q)), 0); }
+  // 凸片の境界のうち、となりの片と共有していない線分だけ返す
+  function zoneBoundary(pieces) {
+    const key = (p) => p[0].toFixed(7) + ',' + p[1].toFixed(7);
+    const pts = []; pieces.forEach(q => q.forEach(p => pts.push(p)));
+    const segs = [];
+    pieces.forEach(q => { for (let i = 0; i < q.length; i++) {
+      const A = q[i], B = q[(i + 1) % q.length], len2 = (B[0] - A[0]) ** 2 + (B[1] - A[1]) ** 2;
+      const cuts = [[0, A], [1, B]];
+      pts.forEach(p => { const t = ((p[0] - A[0]) * (B[0] - A[0]) + (p[1] - A[1]) * (B[1] - A[1])) / len2;
+        if (t > 1e-6 && t < 1 - 1e-6) { const x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t; if (Math.hypot(x - p[0], y - p[1]) < 1e-7) cuts.push([t, p]); } });
+      cuts.sort((u, v) => u[0] - v[0]);
+      for (let k = 0; k + 1 < cuts.length; k++) if (key(cuts[k][1]) !== key(cuts[k + 1][1])) segs.push([cuts[k][1], cuts[k + 1][1]]);
+    } });
+    const cnt = new Map();
+    const k2 = (s) => key(s[0]) + '>' + key(s[1]), kr = (s) => key(s[1]) + '>' + key(s[0]);
+    segs.forEach(s => cnt.set(k2(s), (cnt.get(k2(s)) || 0) + 1));
+    return segs.filter(s => !cnt.get(kr(s)));
+  }
+  // 旗の辺の中点の depth(高さ比)内側から、辺に沿って勝てるか
+  function edgeWin(poly, f, depth, N) {
+    depth = depth == null ? 0.04 : depth; N = N || 80;
+    const n = poly.length, a = poly[f], b = poly[(f + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    const nx = -dy / len, ny = dx / len;
+    let H = 0; poly.forEach(q => { H = Math.max(H, (q[0] - a[0]) * nx + (q[1] - a[1]) * ny); });
+    const win = [];
+    for (let k = 0; k < N; k++) {
+      const s = 0.005 + (0.99 * k) / (N - 1), p = [a[0] + s * dx + nx * depth * H, a[1] + s * dy + ny * depth * H];
+      const st = stableEdges(poly, p); win.push(inside(poly, p, 0) && st.length === 1 && st[0] === f);
+    }
+    return { win, frac: win.filter(Boolean).length / N, first: win.indexOf(true) < 0 ? null : 0.005 + 0.99 * win.indexOf(true) / (N - 1), last: win.lastIndexOf(true) < 0 ? null : 0.005 + 0.99 * win.lastIndexOf(true) / (N - 1),
+      mid: win.slice(Math.floor(N * 0.35), Math.floor(N * 0.65)).some(Boolean), H, midPoint: [a[0] + 0.5 * dx + nx * 0.08 * H, a[1] + 0.5 * dy + ny * 0.08 * H] };
+  }
+  function stars(m, M) { return m >= 0.5 * M ? 3 : m >= 0.2 * M ? 2 : 1; }
+  const api = { EPS, footT, stableEdges, rollFrom, area, bbox, inDist, inside, clampInside, zoneGrid, margin, bestPoint, zoneComponents, stars, clipHalf, zonePolys, zoneArea, zoneBoundary, edgeWin };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
+})(typeof self !== 'undefined' ? self : this);
+
+const STAGES = [{"poly":[[-0.7424,-0.1303],[-0.8662,-0.6148],[-0.5622,-1.1105],[0.2206,-1.1105],[0.5675,-0.8497],[0.5459,0.7747],[-0.3026,0.4744]],"flag":2,"start":[-0.155,-0.356],"wr":0.04,"alpha":-90},{"poly":[[0.9346,-0.1252],[0.4458,1.0069],[-0.8041,0.2896],[-0.941,-0.5971],[-0.6423,-0.9333],[0.748,-0.9333]],"flag":4,"start":[-0.04,-0.21],"wr":0.04,"alpha":-90},{"poly":[[-0.4742,0.9874],[-1.1396,0.142],[-0.9236,-0.4128],[0.1699,-1.4589],[0.901,-0.1671],[0.9463,0.5675],[0.6841,0.9874]],"flag":6,"start":[0.011,0.097],"wr":0.04,"alpha":90},{"poly":[[0.5193,0.7767],[-0.6236,1.0675],[-1.0601,-0.3479],[-0.9057,-0.9874],[0.6375,-0.9874],[1.0768,-0.2854]],"flag":3,"start":[-0.06,-0.131],"wr":0.04,"alpha":-90},{"poly":[[0.5811,-0.7188],[1.0737,-0.5376],[1.1926,-0.227],[1.1926,0.5579],[0.8309,0.7447],[-0.9087,0.8434],[-0.8583,-0.0581]],"flag":2,"start":[0.432,0.091],"wr":0.04,"alpha":0},{"poly":[[-0.1216,1.1391],[-0.9719,0.2887],[-0.917,-0.6333],[0.1354,-1.0104],[0.9345,-0.6077],[0.8176,0.2801],[0.3197,0.972]],"flag":0,"start":[0.035,0.061],"wr":0.04,"alpha":135},{"poly":[[-0.4707,-1.013],[0.8874,-0.7322],[1.0605,-0.0949],[1.0048,0.4104],[0.3665,0.983],[-1.0596,0.6577],[-1.2434,-0.2403]],"flag":6,"start":[0.084,0.004],"wr":0.04,"alpha":225}];
+
+(function () {
+'use strict';
+const C = Core, N = STAGES.length;
+const $ = (id) => document.getElementById(id);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL = {}; ['paper','paper-dot','ink','ink-soft','shell','shu','shu-band','iron','iron-hi','wakaba','wakaba-zone','wakaba-glow','wakaba-fill','nezumi','nezumi-fill','wood','wood-dark'].forEach(k => COL[k] = css('--' + k));
+const mainC = $('main'), shelfC = $('shelfc'), mctx = mainC.getContext('2d'), sctx = shelfC.getContext('2d');
+const ROW = 90, PLANK = 76; // 棚の1段の高さ／板の上面の位置
+const now = () => performance.now();
+
+// ---------- 状態 ----------
+let si = 0, S = null;
+const cleared = new Array(N).fill(false), attempts = new Array(N).fill(0), finalTries = new Array(N).fill(0), finalP = new Array(N).fill(null);
+let plays = 0;                  // 離した回数（全面の合計・参考）
+let hintOn = true, grabbing = false, wScale = 1, wScaleT = 1, ring = 0, ringT = 0;
+let failAlpha = 0, failAlphaT = 0, failEdges = [];
+let roll = null, muted = false;
+let clrStart = -1;              // クリア演出の開始時刻（-1＝演出なし）
+let nextShown = false, lastT = 0, landAt = 0, retract = null, finalPose = null;
+
+// ---------- 音（OfflineAudioContext でも鳴らせるよう ctx を引数に） ----------
+const Snd = {
+  korn(ctx, t, dest, vol) {
+    vol = vol == null ? 1 : vol; const f = 520 * (0.92 + Math.random() * 0.16);
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.73, t + 0.06);
+    g.gain.setValueAtTime(0.12 * vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + 0.1);
+    const b = ctx.createBuffer(1, 800, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = ctx.createBufferSource(), g2 = ctx.createGain(); s.buffer = b; g2.gain.value = 0.04 * vol; s.connect(g2).connect(dest); s.start(t);
+  },
+  koto(ctx, t, dest) { // 棚に置かれる「こと」：ころんの60%の音量、少し低くて短い
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(300 * (0.92 + Math.random() * 0.16), t); o.frequency.exponentialRampToValueAtTime(200, t + 0.05);
+    g.gain.setValueAtTime(0.12 * 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + 0.08);
+  },
+  chime(ctx, t, dest) {
+    [[880, 0], [1320, 0.05]].forEach(([f, dt]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.15, t + dt); g.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.4);
+      o.connect(g).connect(dest); o.start(t + dt); o.stop(t + dt + 0.42);
+    });
+  },
+};
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+const play = (name, vol) => { if (!muted && AC) Snd[name](AC, AC.currentTime, AC.destination, vol); };
+
+// ---------- 幾何 ----------
+const norm = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; };
+const edgeAng = (poly, i) => { const a = poly[i], b = poly[(i + 1) % poly.length]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+const rot = (p, phi) => [p[0] * Math.cos(phi) - p[1] * Math.sin(phi), p[0] * Math.sin(phi) + p[1] * Math.cos(phi)];
+const dpr = () => Math.min(window.devicePixelRatio || 1, 3);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+function bez(x1, y1, x2, y2) { // cubic-bezier(x1,y1,x2,y2) の x→y
+  return (x) => { x = clamp01(x); let t = x; for (let i = 0; i < 8; i++) { const cx = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x, d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t; if (Math.abs(d) < 1e-6) break; t -= cx / d; t = clamp01(t); }
+    return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3; };
+}
+const easeConv = bez(.2, .8, .2, 1);
+
+// ---------- 面の読み込み ----------
+let loadStage = function (k, first) {
+  si = k;
+  const st = STAGES[k], poly = st.poly, n = poly.length, bb = C.bbox(poly);
+  const g = C.zoneGrid(poly, st.flag, 100), rc = (st.wr + 0.009) * bb.L;
+  const zp = C.zonePolys(poly, st.flag), zb = C.zoneBoundary(zp);
+  let cx = 0, cy = 0; g.zone.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= g.zone.length; cy /= g.zone.length;
+  S = { poly, n, flag: st.flag, start: st.start, wr: st.wr, rc, bb, g, zp, zb, zc: [cx, cy], p: st.start.slice(), p0: st.start.slice(), pieces: [] };
+  const t = now();
+  S.pieces = poly.map((_, i) => ({ e0: i, seq: [i], keys: [], t0: 0, D: 240, state: 'n', stateAt: 0, stopped: true, landed: 0, alpha: 1, cx: 0, kp: 1, floorY: 0, shift: 0, introAt: t + 50 * i + (first ? 200 : 0), introDone: false }));
+  failAlpha = failAlphaT = 0; failEdges = []; roll = null; clrStart = -1; retract = null; landAt = 0;
+  ring = ringT = cleared[k] ? 1 : 0; nextShown = false;
+  hintOn = hintOn && k === 0;
+  mainC.style.transition = 'none'; mainC.style.opacity = '0'; void mainC.offsetWidth; mainC.style.transition = ''; mainC.style.opacity = '1';
+  layout(); buildLevels(); updateRule(); updateTrivia();
+  $('lvl').textContent = (k + 1) + ' / ' + N;
+};
+
+// ---------- レイアウト ----------
+let W = 0, H = 0, SW = 0, SH = 0, bigK = 1, baseM = null, curM = null, Lpx = 1, FLOORY = 0;
+function layout() {
+  if (!S) return;
+  const r = dpr(), mr = $('stagewrap').getBoundingClientRect();
+  W = Math.max(50, mr.width); H = Math.max(50, mr.height);
+  mainC.width = Math.round(W * r); mainC.height = Math.round(H * r);
+  const bb = S.bb, avail = Math.min(W, H - 16);
+  bigK = 0.82 * avail / Math.max(bb.w, bb.h);
+  if (bb.w * bigK > W - 8) bigK = (W - 8) / bb.w;
+  if (bb.h * bigK > H - 26) bigK = (H - 26) / bb.h;
+  Lpx = bb.L * bigK;
+  const cx = (bb.x0 + bb.x1) / 2;
+  // 下寄せ：形の下端からルール文まで約24px
+  baseM = { a: bigK, b: 0, c: 0, d: -bigK, e: W / 2 - cx * bigK, f: H - 18 + bb.y0 * bigK };
+  curM = baseM; FLOORY = H - 12;
+  if (cleared[si] && clrStart >= 0) finalPose = computeFinal();
+  const shelfW = $('shelf').getBoundingClientRect().width || W;
+  const rows = S.n <= 4 ? 1 : 2, per = rows === 1 ? S.n : Math.ceil(S.n / 2);
+  SW = shelfW; SH = rows * ROW;
+  shelfC.width = Math.round(SW * r); shelfC.height = Math.round(SH * r); shelfC.style.height = SH + 'px';
+  const cellW = SW / per, size = Math.min(70, cellW * 0.8);
+  S.pieces.forEach((p, i) => {
+    const row = rows === 1 ? 0 : (i < per ? 0 : 1), col = row === 0 ? i : i - per, inRow = row === 0 ? per : S.n - per;
+    const x0 = rows === 1 ? 0 : (SW - inRow * cellW) / 2 * (inRow < per ? 1 : 1);
+    p.cx = (rows === 1 ? 0 : x0) + (col + 0.5) * cellW; p.floorY = row * ROW + PLANK; p.kp = size / bb.L;
+    buildKeys(p);
+  });
+}
+const mapWith = (M, p) => [M.a * p[0] + M.c * p[1] + M.e, M.b * p[0] + M.d * p[1] + M.f];
+const mapBig = (p) => mapWith(curM, p);
+function unmapBig(x, y) { return [(x - baseM.e) / baseM.a, (y - baseM.f) / baseM.d]; }   // 入力は常に「普通の向き」で受ける
+
+// ---------- 起き上がる動き ----------
+// 重りの点を中心に、旗の辺が真下になる向きへ回り、床の線に乗る。収まらなければ縮める（0.75〜1.0倍）
+function computeFinal() {
+  const f = S.flag, delta = norm(-edgeAng(S.poly, f)), pw = S.p.slice();
+  const rv = S.poly.map(v => rot([v[0] - pw[0], v[1] - pw[1]], delta));
+  const xs = rv.map(v => v[0]), ys = rv.map(v => v[1]);
+  const rw = Math.max(...xs) - Math.min(...xs), rh = Math.max(...ys) - Math.min(...ys);
+  let kf = Math.min((W - 8) / rw, (FLOORY - 8) / rh); kf = Math.max(0.75 * bigK, Math.min(bigK, kf));
+  const maxOff = Math.max(...ys.map(y => -kf * y));
+  return { delta, kf, pw, w1: [W / 2 - (Math.min(...xs) + Math.max(...xs)) * kf / 2, FLOORY - maxOff], width: rw * kf };
+}
+function poseM(u, wob) {
+  const F = finalPose, pw = F.pw, ks = lerp(bigK, F.kf, u), phi = u * F.delta, w0 = mapWith(baseM, pw);
+  const wx = lerp(w0[0], F.w1[0], u), wy = lerp(w0[1], F.w1[1], u), co = Math.cos(phi), si = Math.sin(phi);
+  let M = { a: ks * co, b: -ks * si, c: -ks * si, d: -ks * co };
+  M.e = wx - (M.a * pw[0] + M.c * pw[1]); M.f = wy - (M.b * pw[0] + M.d * pw[1]);
+  if (wob) { // 旗の辺の中点（床との接点）を支点にぐらっと揺れる
+    const a = S.poly[S.flag], b = S.poly[(S.flag + 1) % S.n], cp = mapWith(M, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+    const wc = Math.cos(wob), ws = Math.sin(wob);
+    M = { a: wc * M.a - ws * M.b, c: wc * M.c - ws * M.d, e: wc * M.e - ws * M.f + cp[0] * (1 - wc) + ws * cp[1],
+          b: ws * M.a + wc * M.b, d: ws * M.c + wc * M.d, f: ws * M.e + wc * M.f + cp[1] * (1 - wc) - ws * cp[0] };
+  }
+  return M;
+}
+const easeUp = bez(.3, 0, .2, 1);
+function wobbleDeg(w, flat) { // 着地後 400ms：+4 → -2.5 → +1 → 0（旗がもともと下の面は +5 から）
+  const T = [0, 130, 260, 400], V = flat ? [5, -3, 1.2, 0] : [4, -2.5, 1, 0];
+  for (let i = 0; i < 3; i++) if (w <= T[i + 1]) { const u = (w - T[i]) / (T[i + 1] - T[i]); return lerp(V[i], V[i + 1], 0.5 - 0.5 * Math.cos(Math.PI * u)); }
+  return 0;
+}
+const ZERO = { u: 0, wob: 0, fade: 0, floor: 0, flut: 0 };
+function animVec(t) {
+  if (clrStart >= 0 && finalPose) {
+    const c = t - clrStart, w = c - 1500;
+    return { u: easeUp(clamp01((c - 900) / 600)), wob: w > 0 && w < 400 ? wobbleDeg(w, Math.abs(finalPose.delta) < 0.05) * Math.PI / 180 : 0,
+      fade: clamp01((c - 1500) / 300), floor: easeOut(clamp01((c - 700) / 200)), flut: (c > 1800 && c < 1980) ? 3 * Math.sin((c - 1800) / 180 * 4 * Math.PI) : 0 };
+  }
+  if (retract) { const k = 1 - easeOut(clamp01((t - retract.t0) / 250)); if (k <= 0) { retract = null; return ZERO; }
+    return { u: retract.from.u * k, wob: 0, fade: retract.from.fade * k, floor: retract.from.floor * k, flut: 0 }; }
+  return ZERO;
+}
+
+// ---------- 分身の姿勢 ----------
+function worldPt(key, v, kp) { const r = rot(v, key.phi); return [r[0] * kp + key.tx, r[1] * kp + key.ty]; }
+function initPose(p) {
+  const phi = -edgeAng(S.poly, p.e0), rp = S.poly.map(v => rot(v, phi)), rb = C.bbox(rp);
+  return { phi, tx: p.cx - ((rb.x0 + rb.x1) / 2) * p.kp, ty: -rp[p.e0][1] * p.kp };
+}
+function buildKeys(p) {
+  const poly = S.poly, n = S.n;
+  p.keys = [initPose(p)];
+  for (let k = 1; k < p.seq.length; k++) {
+    const from = p.seq[k - 1], to = p.seq[k], prev = p.keys[k - 1];
+    const piv = (to === (from + 1) % n) ? (from + 1) % n : from;
+    const phi = prev.phi + norm(-edgeAng(poly, to) + edgeAng(poly, from));
+    const P0 = worldPt(prev, poly[piv], p.kp), r1 = rot(poly[piv], phi);
+    p.keys.push({ phi, tx: P0[0] - r1[0] * p.kp, ty: P0[1] - r1[1] * p.kp, piv });
+  }
+  const last = p.keys[p.keys.length - 1], xs = poly.map(v => worldPt(last, v, p.kp)[0]);
+  p.shift = p.cx - (Math.min(...xs) + Math.max(...xs)) / 2;
+}
+function poseAt(p, t) {
+  const steps = p.seq.length - 1, local = t - p.t0;
+  let sq = 1, key;
+  if (steps <= 0 || local <= 0) key = p.keys[0];
+  else {
+    const k = Math.floor(local / p.D);
+    if (k >= steps) { key = p.keys[steps]; const u = (local - steps * p.D) / 90; if (u < 1) sq = 1 - 0.06 * Math.sin(Math.PI * u); }
+    else {
+      const s = ((local - k * p.D) / p.D) ** 2, a = p.keys[k], b = p.keys[k + 1];
+      const phi = a.phi + (b.phi - a.phi) * s, P0 = worldPt(a, S.poly[b.piv], p.kp), r1 = rot(S.poly[b.piv], phi);
+      key = { phi, tx: P0[0] - r1[0] * p.kp, ty: P0[1] - r1[1] * p.kp };
+      if (k > 0) { const u = (local - k * p.D) / 90; if (u < 1) sq = 1 - 0.06 * Math.sin(Math.PI * u); }
+    }
+    if (p.shift) key = { phi: key.phi, tx: key.tx + p.shift * Math.min(1, local / (steps * p.D)), ty: key.ty };
+  }
+  return { key, sq };
+}
+
+// ---------- 描画：形 ----------
+function pathPoly(ctx, poly, map) {
+  ctx.beginPath(); poly.forEach((p, i) => { const q = map(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath();
+}
+function drawFlag(ctx, poly, Lu, f, map, color, poleMin, rootU, flut, halo) {
+  const n = poly.length, a = poly[f], b = poly[(f + 1) % n];
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), u = [dx / len, dy / len], v = [-u[1], u[0]];
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const root = [mid[0] + v[0] * rootU, mid[1] + v[1] * rootU], tip = [mid[0] + v[0] * 0.15 * Lu, mid[1] + v[1] * 0.15 * Lu];
+  const m0 = map(root), m1 = map(tip), p0 = map([0, 0]), p1 = map([Lu, 0]), sc = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / Lu;
+  const pw = Math.max(poleMin, sc * Lu * 0.012) + 1;   // ポールは +1px
+  ctx.lineCap = 'round';
+  if (halo) { ctx.strokeStyle = COL.shell; ctx.lineWidth = pw + 3; ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(m1[0], m1[1]); ctx.stroke(); }
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = pw;
+  ctx.beginPath(); ctx.moveTo(m0[0], m0[1]); ctx.lineTo(m1[0], m1[1]); ctx.stroke();
+  const w = 0.085 * Lu, h = 0.07 * Lu, q = (x, y) => map([tip[0] + u[0] * x + v[0] * y, tip[1] + u[1] * x + v[1] * y]);
+  const pts = [q(0, 0), q(w, 0), q(0.72 * w, -h / 2), q(w, -h), q(0, -h)];
+  if (flut) { pts[1][1] += flut; pts[3][1] -= flut; }
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  if (halo) { ctx.lineJoin = 'round'; ctx.strokeStyle = COL.shell; ctx.lineWidth = 4; ctx.stroke(); }
+  ctx.fillStyle = color; ctx.fill();
+}
+function drawFill(ctx, map, o) { pathPoly(ctx, S.poly, map); if (o.glow) { ctx.lineJoin = 'round'; ctx.strokeStyle = o.glow; ctx.lineWidth = o.lw + 9; ctx.stroke(); } ctx.fillStyle = o.fill; ctx.fill(); }
+function drawLines(ctx, map, o) {
+  const poly = S.poly, n = S.n, f = S.flag;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  pathPoly(ctx, poly, map); ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw; ctx.stroke();
+  const a = map(poly[f]), b = map(poly[(f + 1) % n]), elw = Math.max(o.minLw ? o.minLw * 1.7 : 0, o.L * 0.034);
+  ctx.strokeStyle = o.flagEdge; ctx.lineWidth = elw; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  if (!o.deferFlag) drawFlag(ctx, poly, S.bb.L, f, map, o.flagColor, o.poleMin || 0, (elw / 2) / (o.L / S.bb.L), o.flut || 0);
+}
+
+// ---------- 当たり・クリア演出の時刻 ----------
+const ct = (t) => clrStart >= 0 ? t - clrStart : 1e9;
+const easeOut = (x) => 1 - (1 - x) ** 3;
+function zoneAmount(t) { if (!cleared[si]) return 0; const c = ct(t); return c >= 1e8 ? 1 : easeOut(clamp01((c - 80) / 450)); }
+function bandPath(ctx, e) {
+  const poly = S.poly, n = S.n, a = poly[e], b = poly[(e + 1) % n];
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), K = 3 * S.bb.L, nx = -dy / len * K, ny = dx / len * K;
+  [a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]].map(mapBig).forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+}
+function drawMain(t) {
+  const r = dpr(); mctx.setTransform(r, 0, 0, r, 0, 0); mctx.clearRect(0, 0, W, H);
+  if (!S) return;
+  const vec = animVec(t);
+  curM = (vec.u > 0 || vec.wob) && finalPose ? poseM(vec.u, vec.wob) : baseM;
+  const sc = Math.hypot(curM.a, curM.b), Lc = S.bb.L * sc, poly = S.poly, lw = Lc * 0.018;
+  const base = { fill: 'rgba(255,253,247,' + (1 - 0.45 * vec.fade) + ')', stroke: COL.ink, flagEdge: COL.shu, flagColor: COL.shu, lw, L: Lc, flut: vec.flut, deferFlag: true };
+  // 床の線（クリアのときだけ）と影
+  if (vec.floor > 0.01 && finalPose) {
+    const len = (finalPose.width + 48) * vec.floor, x0 = W / 2 - len / 2;
+    mctx.fillStyle = 'rgba(46,43,53,' + 0.10 * vec.floor + ')'; mctx.beginPath(); mctx.ellipse(W / 2, FLOORY, finalPose.width * 0.35 * vec.floor, 3, 0, 0, 7); mctx.fill();
+    mctx.fillStyle = COL['wood-dark']; mctx.beginPath(); mctx.roundRect(x0, FLOORY, len, 8, 4); mctx.fill();
+    mctx.fillStyle = COL.wood; mctx.beginPath(); mctx.roundRect(x0, FLOORY, len, 5, 4); mctx.fill();
+  }
+  mctx.save(); mctx.globalAlpha = 1 - vec.floor; mctx.translate(3, 5); pathPoly(mctx, poly, mapBig); mctx.fillStyle = 'rgba(46,43,53,.12)'; mctx.fill(); mctx.restore();
+  drawFill(mctx, mapBig, base);
+  // 当たりの塗り（正確な多角形・1回で塗る）
+  const za = zoneAmount(t);
+  if (za > 0.005) {
+    mctx.save(); mctx.globalAlpha = za; mctx.beginPath();
+    S.zp.forEach(q => q.forEach((p, i) => { const m = mapBig(p); i ? mctx.lineTo(m[0], m[1]) : mctx.moveTo(m[0], m[1]); }) || mctx.closePath());
+    mctx.fillStyle = 'rgba(53,168,119,' + (clrStart >= 0 ? 0.15 + 0.27 * vec.fade : 0.30 + 0.12 * vec.fade) + ')'; mctx.fill(); mctx.restore();
+  }
+  // 失敗の帯（旗の朱の辺より下）
+  if (failAlpha > 0.01 && failEdges.length) {
+    mctx.save(); mctx.globalAlpha = failAlpha; pathPoly(mctx, poly, mapBig); mctx.clip();
+    mctx.save(); mctx.beginPath(); failEdges.forEach(e => bandPath(mctx, e)); mctx.fillStyle = COL['shu-band']; mctx.fill(); mctx.clip();
+    mctx.strokeStyle = 'rgba(229,73,58,.35)'; mctx.lineWidth = 1.5; const sp = Lc * 0.03; mctx.beginPath();
+    for (let x = -H; x < W + H; x += sp) { mctx.moveTo(x, H); mctx.lineTo(x + H, 0); } mctx.stroke(); mctx.restore(); mctx.restore();
+  }
+  drawLines(mctx, mapBig, base);
+  if (failAlpha > 0.01 && failEdges.length) {
+    mctx.save(); mctx.globalAlpha = failAlpha; mctx.lineCap = 'round';
+    failEdges.forEach(e => { const a = mapBig(poly[e]), b = mapBig(poly[(e + 1) % S.n]);
+      mctx.beginPath(); mctx.moveTo(a[0], a[1]); mctx.lineTo(b[0], b[1]);
+      mctx.strokeStyle = 'rgba(229,73,58,.35)'; mctx.lineWidth = Lc * 0.045; mctx.stroke(); mctx.strokeStyle = COL.shu; mctx.lineWidth = Lc * 0.022; mctx.stroke(); });
+    mctx.restore();
+  }
+  // 重り（クリアで「点＋細い輪」に）。輪は当たりの縁取りの下
+  const w = mapBig(S.p), R = S.wr * Lc * wScale;
+  if (ring < 0.99) {
+    mctx.save(); mctx.globalAlpha = 1 - ring;
+    mctx.fillStyle = 'rgba(46,43,53,.15)'; mctx.beginPath(); mctx.ellipse(w[0], w[1] + R + 4, R * 1.1, R * 0.35, 0, 0, 7); mctx.fill();
+    const gr = mctx.createRadialGradient(w[0] - R * 0.3, w[1] - R * 0.4, R * 0.05, w[0], w[1], R);
+    gr.addColorStop(0, COL['iron-hi']); gr.addColorStop(0.35, '#4A4E59'); gr.addColorStop(1, '#25272E');
+    mctx.fillStyle = gr; mctx.beginPath(); mctx.arc(w[0], w[1], R, 0, 7); mctx.fill(); mctx.strokeStyle = '#1E2026'; mctx.lineWidth = 1.5; mctx.stroke(); mctx.restore();
+  }
+  if (ring > 0.01) {
+    mctx.save(); mctx.globalAlpha = ring; mctx.strokeStyle = 'rgba(46,43,53,.7)'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(w[0], w[1], R - 0.75, 0, 7); mctx.stroke();
+    mctx.fillStyle = COL.ink; mctx.beginPath(); mctx.arc(w[0], w[1], 3, 0, 7); mctx.fill(); mctx.restore();
+  }
+  // 当たりの縁取り（白5px→緑2.5px）。クリアの瞬間は外から収束
+  if (za > 0.005) {
+    const c = ct(t), conv = c >= 1e8 ? 1 : easeConv(clamp01((c - 80) / 450)), k2 = lerp(2.2, 1, conv), zc = S.zc;
+    const T = (p) => mapBig([zc[0] + (p[0] - zc[0]) * k2, zc[1] + (p[1] - zc[1]) * k2]);
+    mctx.save(); mctx.globalAlpha = c >= 1e8 ? 1 : clamp01((c - 80) / 450); mctx.lineJoin = 'round'; mctx.lineCap = 'round';
+    [['#fff', 5], [COL.wakaba, 2.5]].forEach(([col, lwd]) => { mctx.strokeStyle = col; mctx.lineWidth = lwd; mctx.beginPath(); S.zb.forEach(sg => { const a = T(sg[0]), b = T(sg[1]); mctx.moveTo(a[0], a[1]); mctx.lineTo(b[0], b[1]); }); mctx.stroke(); });
+    mctx.restore();
+  }
+  // 旗はいちばん前（ポール→三角。白い縁つき）
+  { const elw = Math.max(0, Lc * 0.034); drawFlag(mctx, poly, S.bb.L, S.flag, mapBig, COL.shu, 0, (elw / 2) / (Lc / S.bb.L), vec.flut, true); }
+  // 指マーク
+  if (hintOn && si === 0) {
+    const ph = (t % 2400) / 2400, k3 = 1 + 0.12 * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
+    mctx.save(); mctx.setLineDash([4, 5]); mctx.strokeStyle = 'rgba(46,43,53,.45)'; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(w[0], w[1], R * 1.9 * k3, 0, 7); mctx.stroke(); mctx.restore();
+    const off = Math.sin(t / 1600 * 2 * Math.PI) * 10;
+    mctx.save(); mctx.translate(w[0] + off + 18, w[1] + 14); mctx.rotate(-0.35); mctx.fillStyle = '#fff'; mctx.strokeStyle = COL.ink; mctx.lineWidth = 2; mctx.lineJoin = 'round';
+    mctx.beginPath(); mctx.roundRect(-8, 0, 16, 44, 8); mctx.fill(); mctx.stroke(); mctx.beginPath(); mctx.roundRect(-14, 30, 28, 34, 10); mctx.fill(); mctx.stroke(); mctx.restore();
+  }
+}
+
+// ---------- 描画：棚 ----------
+function hopOf(i, c) { // そろった瞬間の2回ぴょん（左上→右下に40msずつ）
+  const a = c - 150 - 40 * i; if (a < 0) return 0;
+  if (a < 260) return 18 * Math.sin(Math.PI * a / 260);
+  if (a < 480) return 10 * Math.sin(Math.PI * (a - 260) / 220);
+  return 0;
+}
+function flutOf(i, c) { const a = c - 150 - 40 * i - 260; if (a < 0 || a > 180) return 0; return 3 * Math.sin(a / 180 * 4 * Math.PI); }
+function drawShelf(t) {
+  const r = dpr(); sctx.setTransform(r, 0, 0, r, 0, 0); sctx.clearRect(0, 0, SW, SH);
+  if (!S) return;
+  for (let row = 0; row < SH / ROW; row++) {
+    const y = row * ROW + PLANK;
+    sctx.fillStyle = COL['wood-dark']; sctx.beginPath(); sctx.roundRect(0, y, SW, 14, 4); sctx.fill();
+    sctx.fillStyle = COL.wood; sctx.beginPath(); sctx.roundRect(0, y, SW, 10, 4); sctx.fill();
+    sctx.strokeStyle = 'rgba(185,135,78,.6)'; sctx.lineWidth = 1; sctx.beginPath();
+    [[0.12, 3], [0.43, 6], [0.77, 4]].forEach(([fx, yy]) => { sctx.moveTo(SW * fx, y + yy); sctx.lineTo(SW * fx + 22, y + yy); }); sctx.stroke();
+  }
+  const c = ct(t), lwP = Math.max(1.5, 70 * 0.018);
+  S.pieces.forEach((p, i) => {
+    const { key, sq } = poseAt(p, t);
+    let hop = 0, sink = 0, isq = 1, al = p.alpha;
+    const ia = t - p.introAt;
+    if (ia < 0) al = 0; else if (ia < 220) { hop = 28 * (1 - (ia / 220) ** 2); } else if (ia < 310) isq = 1 - 0.08 * Math.sin(Math.PI * (ia - 220) / 90);
+    if (clrStart >= 0 && p.state === 'ok') hop += hopOf(i, c);
+    else if (p.state === 'ok' && p.stateAt && t > p.stateAt) { const u = (t - p.stateAt) / 180; if (u < 1) hop += 8 * Math.sin(Math.PI * u); }
+    if (p.state === 'ng') sink = 2;
+    const map = (v) => { const q = worldPt(key, v, p.kp); return [q[0], p.floorY - q[1] * sq * isq - hop + sink]; };
+    const o = p.state === 'ok' ? { fill: COL['wakaba-fill'], stroke: COL.wakaba, glow: COL['wakaba-glow'], flagEdge: COL.shu, flagColor: COL.shu }
+      : p.state === 'ng' ? { fill: COL['nezumi-fill'], stroke: COL.nezumi, flagEdge: '#D9A49E', flagColor: '#D9A49E' }
+      : { fill: COL.shell, stroke: COL.ink, flagEdge: COL.shu, flagColor: COL.shu };
+    o.minLw = 1.5; o.poleMin = 1.5; o.L = S.bb.L * p.kp; o.lw = Math.max(lwP, o.L * 0.018);
+    if (clrStart >= 0 && p.state === 'ok') o.flut = flutOf(i, c);
+    sctx.save(); sctx.globalAlpha = al; drawFill(sctx, map, o); drawLines(sctx, map, o);
+    const w = map(S.p0); sctx.fillStyle = p.state === 'ng' ? '#8C8578' : COL.iron; sctx.beginPath(); sctx.arc(w[0], w[1], 4, 0, 7); sctx.fill(); sctx.restore();
+  });
+}
+
+// ---------- 転がり・判定 ----------
+function release() {
+  S.p0 = S.p.slice(); plays++; if (!cleared[si]) attempts[si]++;
+  const n = S.n, t = now();
+  S.pieces.forEach(p => { p.seq = C.rollFrom(S.poly, S.p0, p.e0); p.alpha = 1; });
+  const maxSteps = Math.max(...S.pieces.map(p => p.seq.length - 1));
+  let D = 240; if (60 * (n - 1) + maxSteps * D > 2000) D = Math.max(160, (2000 - 60 * (n - 1)) / Math.max(1, maxSteps));
+  let end = t;
+  S.pieces.forEach((p, i) => {
+    p.t0 = t + 60 * i + 80; p.D = D; p.state = 'n'; p.stateAt = 0; p.stopped = false; p.landed = 0; p.introAt = -1e9; buildKeys(p);
+    p.stopAt = p.t0 + (p.seq.length - 1) * D; end = Math.max(end, p.stopAt);
+  });
+  roll = { end, done: false };
+}
+function finishRoll(t) {
+  roll.done = true;
+  const ends = S.pieces.map(p => p.seq[p.seq.length - 1]);
+  if (ends.every(e => e === S.flag)) {
+    if (!cleared[si]) { finalTries[si] = attempts[si]; finalP[si] = S.p.slice(); }   // 初めてのクリアまでの回数（以後変えない）
+    cleared[si] = true; finalPose = computeFinal(); retract = null;
+    clrStart = t; ringT = 1; nextShown = false; chimeAt = t + 150; landAt = t + 1500;
+    updateRule(); buildLevels(); updateTrivia();
+  } else { failEdges = [...new Set(ends.filter(e => e !== S.flag))]; failAlphaT = 1; }
+}
+let chimeAt = 0;
+function updateRule() { $('rule').classList.toggle('clr', clrStart >= 0); $('rule').classList.toggle('done', cleared[si] && nextShown); $('next').textContent = si === N - 1 ? 'おしまいへ' : 'つぎへ'; }
+function updateTrivia() {
+  const el = $('trivia'), show = si === 0 && !cleared[0];
+  if (show) { el.classList.remove('none', 'gone'); } else if (!el.classList.contains('none')) { el.classList.add('gone'); setTimeout(() => { if (!(si === 0 && !cleared[0])) el.classList.add('none'); }, 320); }
+}
+
+// ---------- 入力 ----------
+function pointerPos(e) { const r = mainC.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function setWeightFromEvent(e) { const [x, y] = pointerPos(e); S.p = C.clampInside(S.poly, unmapBig(x, y), S.rc); }
+function grab() {
+  grabbing = true; wScaleT = 1.12; failAlphaT = 0; hintOn = false; ringT = 0; mainC.classList.add('grab'); roll = null;
+  if (clrStart >= 0) { retract = { from: animVec(now()), t0: now() }; clrStart = -1; }   // 起き上がった形は 250ms で元の向きへ（当たりは残る）
+  S.pieces.forEach(p => { p.seq = [p.e0]; p.state = 'n'; p.stateAt = 0; p.stopped = true; p.alpha = 0.55; p.introAt = -1e9; buildKeys(p); p.t0 = 0; });
+  nextShown = false; updateRule();
+}
+mainC.addEventListener('pointerdown', (e) => { e.preventDefault(); audio(); try { mainC.setPointerCapture(e.pointerId); } catch (_) {} grab(); setWeightFromEvent(e); });
+mainC.addEventListener('pointermove', (e) => { if (grabbing) setWeightFromEvent(e); });
+function up() { if (!grabbing) return; grabbing = false; wScaleT = 1; mainC.classList.remove('grab'); release(); }
+mainC.addEventListener('pointerup', up); mainC.addEventListener('pointercancel', up);
+document.addEventListener('pointerdown', (e) => { // 演出中にタップ → 残りを飛ばして「つぎへ」
+  if (clrStart >= 0 && ct(now()) < 2000 && e.target !== mainC) clrStart -= 2000 - ct(now());
+}, true);
+
+function resetStage() { S.p = S.start.slice(); S.p0 = S.start.slice(); grab(); grabbing = false; wScaleT = 1; mainC.classList.remove('grab'); S.pieces.forEach(p => p.alpha = 1); failAlpha = failAlphaT = 0; }
+$('reset').onclick = () => { audio(); resetStage(); };
+$('mute').onclick = () => { audio(); muted = !muted; $('wave').style.display = muted ? 'none' : ''; $('slash').style.display = muted ? '' : 'none'; };
+$('next').onclick = () => { audio(); if (si === N - 1) openFinal(); else loadStage(si + 1); };
+$('lvl').onclick = () => { buildLevels(); $('levels').classList.add('open'); };
+$('levels').addEventListener('pointerdown', (e) => { if (e.target === $('levels')) $('levels').classList.remove('open'); });
+$('final').addEventListener('pointerdown', (e) => { if (e.target === $('final')) $('final').classList.remove('open'); });
+$('fclose').onclick = () => $('final').classList.remove('open');
+
+// ---------- 面の一覧・最後の札 ----------
+const FLAGSVG = '<svg width="12" height="14" viewBox="0 0 12 14" style="vertical-align:-2px"><path d="M2 1v12" stroke="#2E2B35" stroke-width="1.5" stroke-linecap="round"/><path d="M2 1h8l-2.2 2.6L10 6.2H2z" fill="#E5493A"/></svg>';
+const countHtml = (k) => !cleared[k] ? '&nbsp;' : finalTries[k] === 1 ? FLAGSVG + '<span class="cn">1</span><span class="cu">回</span>' : '<span class="cn">' + finalTries[k] + '</span><span class="cu">回</span>';
+function thumb(k, green) {   // 面一覧：実際の向きのまま
+  const cv = document.createElement('canvas'), z = 48, r = 2; cv.width = cv.height = z * r;
+  const c = cv.getContext('2d'); c.scale(r, r);
+  const st = STAGES[k], b = C.bbox(st.poly), s = (z - 10) / Math.max(b.w, b.h);
+  const map = (p) => [z / 2 + (p[0] - (b.x0 + b.x1) / 2) * s, z / 2 - (p[1] - (b.y0 + b.y1) / 2) * s];
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath(); st.poly.forEach((p, i) => { const q = map(p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.closePath();
+  c.fillStyle = green ? COL['wakaba-fill'] : COL.shell; c.fill(); c.strokeStyle = green ? COL.wakaba : COL.ink; c.lineWidth = 2; c.stroke();
+  const a = map(st.poly[st.flag]), bb = map(st.poly[(st.flag + 1) % st.poly.length]);
+  c.strokeStyle = COL.shu; c.lineWidth = 3.4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(bb[0], bb[1]); c.stroke();
+  return cv;
+}
+// 起き上がった姿：旗の辺が下・旗が立つ・当たりの緑・重りの点。bottom は形の下端
+function zoneCentroid(k) { const st = STAGES[k], zp = C.zonePolys(st.poly, st.flag); let A = 0, x = 0, y = 0; zp.forEach(q => { const a = Math.abs(C.area(q)); q.forEach(p => { x += p[0] * a / q.length; y += p[1] * a / q.length; }); A += a; }); return [x / A, y / A]; }
+function drawUpright(ctx, k, cx, bottom, size, lw) {
+  const st = STAGES[k], poly = st.poly, f = st.flag, delta = norm(-edgeAng(poly, f)), bb = C.bbox(poly);
+  const rv = poly.map(v => rot(v, delta)), xs = rv.map(v => v[0]), ys = rv.map(v => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const s = size / Math.max(x1 - x0, y1 - y0), map = (v) => { const q = rot(v, delta); return [cx + (q[0] - (x0 + x1) / 2) * s, bottom - (q[1] - y0) * s]; };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  pathPoly(ctx, poly, map); ctx.fillStyle = 'rgba(255,253,247,.55)'; ctx.fill();
+  ctx.beginPath(); C.zonePolys(poly, f).forEach(q => { q.forEach((p, i) => { const m = map(p); i ? ctx.lineTo(m[0], m[1]) : ctx.moveTo(m[0], m[1]); }); ctx.closePath(); });
+  ctx.fillStyle = 'rgba(53,168,119,.42)'; ctx.fill();
+  pathPoly(ctx, poly, map); ctx.strokeStyle = COL.ink; ctx.lineWidth = lw; ctx.stroke();
+  const a = map(poly[f]), b = map(poly[(f + 1) % poly.length]); ctx.strokeStyle = COL.shu; ctx.lineWidth = lw * 1.9; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  drawFlag(ctx, poly, bb.L, f, map, COL.shu, lw * 0.7, lw * 0.95 / (s * bb.L / bb.L) / 1, 0);
+  const w = map(finalP[k] || zoneCentroid(k)); ctx.fillStyle = COL.ink; ctx.beginPath(); ctx.arc(w[0], w[1], Math.max(1.5, size * 0.016), 0, 7); ctx.fill();
+}
+function fillLevels(el) {
+  el.innerHTML = '';
+  for (let k = 0; k < N; k++) {
+    const b = document.createElement('button'); b.className = 'lv' + (k === si ? ' cur' : '') + (cleared[k] ? ' clr' : '') + (cleared[k] && finalTries[k] === 1 ? ' one' : '');
+    const c = document.createElement('div'); c.className = 'c'; c.appendChild(thumb(k, cleared[k])); b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', '<span class="cnt">' + countHtml(k) + '</span>');
+    b.onclick = () => { $('levels').classList.remove('open'); audio(); loadStage(k); };
+    el.appendChild(b);
+  }
+}
+function fillFinal(el) {
+  el.innerHTML = '';
+  for (let k = 0; k < N; k++) {
+    const b = document.createElement('div'); b.className = 'lv fin';
+    const cv = document.createElement('canvas'), w = 64, h = 64, r = 2; cv.width = w * r; cv.height = h * r; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    const c = cv.getContext('2d'); c.scale(r, r); drawUpright(c, k, w / 2, h - 2, 52, 1.6);
+    b.appendChild(cv); b.insertAdjacentHTML('beforeend', '<i class="fl"></i><span class="cnt">' + countHtml(k) + '</span>');
+    el.appendChild(b);
+  }
+}
+function buildLevels() { fillLevels($('lvgrid')); }
+const clearedCount = () => cleared.filter(Boolean).length, totalTries = () => finalTries.reduce((a, b) => a + b, 0);
+function resultText() { const m = clearedCount(); return '重りひとつで、起き上がれ ' + m + '面を' + totalTries() + '回で（最少' + m + '回）あなたは何回？'; }
+function openFinal() {
+  const m = clearedCount();
+  document.querySelector('#final h2').textContent = m === N ? 'ぜんぶ起き上がった' : 'ここまでの結果';
+  $('tries').textContent = totalTries(); $('minTries').textContent = m; fillFinal($('fgrid')); $('final').classList.add('open');
+}
+$('copy').onclick = () => {
+  const txt = resultText(), btn = $('copy'), box = $('copybox');
+  const done = () => { btn.textContent = 'コピーしました'; setTimeout(() => btn.textContent = '結果をコピー', 1500); };
+  const fallback = () => { box.style.display = 'block'; box.value = txt; box.select(); try { if (document.execCommand('copy')) done(); } catch (_) {} };
+  try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (_) { fallback(); }
+};
+// 結果の画像 1080×1350（canvas に描くだけ。ダウンロード・共有APIは使わない）
+function makeImage() {
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
+  const FONT = '"Zen Maru Gothic","M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Noto Sans CJK JP",system-ui,sans-serif';
+  c.fillStyle = COL.paper; c.fillRect(0, 0, 1080, 1350);
+  c.fillStyle = COL['paper-dot']; for (let y = 30; y < 1350; y += 60) for (let x = 30; x < 1080; x += 60) { c.beginPath(); c.arc(x, y, 2, 0, 7); c.fill(); }
+  c.textAlign = 'center'; c.fillStyle = COL.ink; c.font = '800 60px ' + FONT; c.fillText('重りひとつで、起き上がれ', 540, 118);
+  c.fillStyle = COL['ink-soft']; c.font = '500 34px ' + FONT; c.fillText('どの辺から転がしても、旗の辺で起き上がる形', 540, 188);
+  const tot = String(totalTries()); c.fillStyle = COL.ink; c.font = '800 220px ' + FONT; const w1 = c.measureText(tot).width; c.font = '800 64px ' + FONT; const w2 = c.measureText('回でクリア').width;
+  const x0 = 540 - (w1 + 12 + w2) / 2; c.textAlign = 'left'; c.font = '800 220px ' + FONT; c.fillText(tot, x0, 410); c.font = '800 64px ' + FONT; c.fillText('回でクリア', x0 + w1 + 12, 410);
+  c.textAlign = 'center'; c.fillStyle = COL['ink-soft']; c.font = '700 40px ' + FONT; c.fillText('最少は' + clearedCount() + '回', 540, 478);
+  const rows = [[0, 1, 2, 3], [4, 5, 6]], shelves = [770, 1090];
+  rows.forEach((ks, ri) => {
+    const bottom = shelves[ri];
+    ks.forEach((k, i) => {
+      const cx = ri === 0 ? 1080 * (i + 0.5) / 4 : 540 + (i - 1) * 270;
+      drawUpright(c, k, cx, bottom, 180, 6);
+      c.fillStyle = COL.ink; c.textAlign = 'center'; c.font = '800 36px ' + FONT;
+      if (cleared[k]) { const t = finalTries[k] + '回', B = bottom + 60, wx = c.measureText(t).width;
+        if (finalTries[k] === 1) { const fx = cx - wx / 2 - 18; c.strokeStyle = COL.ink; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(fx, B); c.lineTo(fx, B - 26); c.stroke(); c.fillStyle = COL.shu; c.beginPath(); c.moveTo(fx, B - 26); c.lineTo(fx + 20, B - 26); c.lineTo(fx + 14, B - 17); c.lineTo(fx + 20, B - 8); c.lineTo(fx, B - 8); c.fill(); c.fillStyle = COL.ink; c.fillText(t, cx + 12, B); }
+        else c.fillText(t, cx, B); }
+    });
+    c.fillStyle = COL['wood-dark']; c.beginPath(); c.roundRect(80, bottom, 920, 24, 6); c.fill(); c.fillStyle = COL.wood; c.beginPath(); c.roundRect(80, bottom, 920, 17, 6); c.fill();
+  });
+  c.textAlign = 'center'; c.fillStyle = COL['ink-soft']; c.font = '600 26px ' + FONT; c.fillText('どう置いても同じ面で起き上がる形は、2025年にやっと作られた。', 540, 1290);
+  return cv;
+}
+$('mkimg').onclick = () => {
+  const cv = makeImage(), im = $('resimg'); im.src = cv.toDataURL('image/png'); $('imgbox').style.display = 'block';
+  im.dataset.w = cv.width; im.dataset.h = cv.height; $('imgbox').scrollIntoView && $('imgbox').scrollIntoView({ block: 'nearest' });
+};
+
+// ---------- ループ ----------
+function frame(t) {
+  const dt = Math.min(64, t - lastT || 16); lastT = t;
+  const ease = (v, to, k) => Math.abs(to - v) < 0.002 ? to : v + (to - v) * k;
+  wScale = ease(wScale, wScaleT, 1 - Math.exp(-dt / 40));
+  ring = ease(ring, ringT, 1 - Math.exp(-dt / (ringT ? 70 : 40)));
+  failAlpha = ease(failAlpha, failAlphaT, failAlphaT ? 0.2 : 0.35);
+  if (S) {
+    S.pieces.forEach(p => {
+      if (!p.introDone && t >= p.introAt + 220 && p.introAt > 0) { p.introDone = true; play('koto'); }
+      if (!p.stopped) {
+        const local = t - p.t0, steps = p.seq.length - 1, landedNow = Math.min(steps, Math.max(0, Math.floor(local / p.D)));
+        while (p.landed < landedNow) { p.landed++; play('korn'); }
+        if (t >= p.stopAt) { p.stopped = true; p.state = p.seq[steps] === S.flag ? 'ok' : 'ng'; p.stateAt = t; }
+      }
+    });
+    if (roll && !roll.done && S.pieces.every(p => p.stopped)) finishRoll(t);
+    if (clrStart >= 0) {
+      const c = ct(t);
+      if (chimeAt && t >= chimeAt) { chimeAt = 0; play('chime'); }
+      if (landAt && t >= landAt) { landAt = 0; play('korn'); }
+      if (!nextShown && c >= 2000) { nextShown = true; updateRule(); }
+    }
+  }
+  drawMain(t); drawShelf(t);
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(() => { if (S) layout(); }).observe($('stagewrap'));
+window.addEventListener('resize', () => { if (S) layout(); });
+loadStage(0, true);
+requestAnimationFrame(frame);
+
+// テスト用の窓
+window.__jisou = {
+  get stage() { return si; }, get S() { return S; }, cleared, attempts, finalTries, STAGES, get plays() { return plays; },
+  toClient(p) { const q = mapBig(p), r = mainC.getBoundingClientRect(); return [r.left + q[0], r.top + q[1]]; },
+  go(k) { loadStage(k); }, get busy() { return (!!roll && !roll.done) || grabbing || (clrStart >= 0 && ct(now()) < 2300); }, get failEdges() { return failEdges; },
+  get clrAge() { return clrStart >= 0 ? now() - clrStart : -1; }, get failAlpha() { return failAlpha; }, get ring() { return ring; }, get nextShown() { return nextShown; }, resultText,
+  async renderSound(name) { // OfflineAudioContext に書き出して、ピーク・長さ・無音を数える
+    const OC = window.OfflineAudioContext, ctx = new OC(1, 44100, 44100);
+    if (name === 'korn') for (let i = 0; i < 7; i++) Snd.korn(ctx, 0.01 + i * 0.06, ctx.destination, 1);  // 7体が時間差で重なる最悪ケース
+    else Snd[name](ctx, 0.01, ctx.destination);
+    const buf = await ctx.startRendering(), d = buf.getChannelData(0); let peak = 0, last = 0, first = -1;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; if (a > 0.002) { last = i; if (first < 0) first = i; } }
+    return { name, peak: +peak.toFixed(3), audibleFrom: +(first / 44100).toFixed(3), audibleTo: +(last / 44100).toFixed(3), silent: first < 0 };
+  },
+};
+})();
+
+</script>
+</body>
+</html>
